@@ -11,17 +11,17 @@ import br.com.tr.personal_finance_api.domain.repository.UserRepository;
 import br.com.tr.personal_finance_api.interfaces.dto.AuthResponse;
 import br.com.tr.personal_finance_api.interfaces.dto.LoginRequest;
 import br.com.tr.personal_finance_api.security.CsrfDemoCookie;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -56,7 +56,7 @@ class CsrfTransferIntegrationTest extends BaseIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @Autowired
     private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;

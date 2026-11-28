@@ -1,4 +1,3 @@
-
 package br.com.tr.personal_finance_api.interfaces.mapper;
 
 import br.com.tr.personal_finance_api.domain.entity.Account;
@@ -6,10 +5,10 @@ import br.com.tr.personal_finance_api.domain.entity.AccountStatus;
 import br.com.tr.personal_finance_api.domain.entity.Role;
 import br.com.tr.personal_finance_api.domain.entity.User;
 import br.com.tr.personal_finance_api.interfaces.dto.AccountResponse;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -20,12 +19,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class AccountMapperTest {
 
     private AccountMapper accountMapper;
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @BeforeEach
     void setUp() {
         accountMapper = new AccountMapperImpl();
-        objectMapper = new ObjectMapper();
+        objectMapper = JsonMapper.builder().build();
     }
 
     @Test

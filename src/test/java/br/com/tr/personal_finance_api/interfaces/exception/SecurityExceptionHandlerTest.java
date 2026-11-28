@@ -1,8 +1,5 @@
-
 package br.com.tr.personal_finance_api.interfaces.exception;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,19 +7,21 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SecurityExceptionHandlerTest {
 
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
     private SecurityExceptionHandler handler;
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().build();
         handler = new SecurityExceptionHandler(objectMapper);
         MDC.clear();
     }
@@ -51,11 +50,11 @@ class SecurityExceptionHandlerTest {
 
         assertEquals(401, response.getStatus());
         assertEquals("application/json", response.getContentType());
-        assertEquals(ErrorCode.UNAUTHORIZED.name(), body.get("code").asText());
-        assertEquals("Unauthorized", body.get("message").asText());
+        assertEquals(ErrorCode.UNAUTHORIZED.name(), body.get("code").asString());
+        assertEquals("Unauthorized", body.get("message").asString());
         assertEquals(401, body.get("status").asInt());
-        assertEquals("/api/accounts/secure/1", body.get("path").asText());
-        assertEquals(correlationId, body.get("correlationId").asText());
+        assertEquals("/api/accounts/secure/1", body.get("path").asString());
+        assertEquals(correlationId, body.get("correlationId").asString());
         assertTrue(body.hasNonNull("timestamp"));
     }
 
@@ -74,8 +73,8 @@ class SecurityExceptionHandlerTest {
         JsonNode body = objectMapper.readTree(response.getContentAsByteArray());
 
         assertEquals(401, response.getStatus());
-        assertEquals("no-id", body.get("correlationId").asText());
-        assertEquals("/api/private", body.get("path").asText());
+        assertEquals("no-id", body.get("correlationId").asString());
+        assertEquals("/api/private", body.get("path").asString());
     }
 
     @Test
@@ -97,11 +96,11 @@ class SecurityExceptionHandlerTest {
 
         assertEquals(403, response.getStatus());
         assertEquals("application/json", response.getContentType());
-        assertEquals(ErrorCode.FORBIDDEN.name(), body.get("code").asText());
-        assertEquals("Access denied", body.get("message").asText());
+        assertEquals(ErrorCode.FORBIDDEN.name(), body.get("code").asString());
+        assertEquals("Access denied", body.get("message").asString());
         assertEquals(403, body.get("status").asInt());
-        assertEquals("/api/admin", body.get("path").asText());
-        assertEquals(correlationId, body.get("correlationId").asText());
+        assertEquals("/api/admin", body.get("path").asString());
+        assertEquals(correlationId, body.get("correlationId").asString());
         assertTrue(body.hasNonNull("timestamp"));
     }
 

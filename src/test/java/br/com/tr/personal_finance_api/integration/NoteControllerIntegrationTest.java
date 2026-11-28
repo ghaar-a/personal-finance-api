@@ -1,4 +1,3 @@
-
 package br.com.tr.personal_finance_api.integration;
 
 import br.com.tr.personal_finance_api.domain.entity.Role;
@@ -6,17 +5,17 @@ import br.com.tr.personal_finance_api.domain.entity.User;
 import br.com.tr.personal_finance_api.domain.repository.UserRepository;
 import br.com.tr.personal_finance_api.interfaces.dto.AuthResponse;
 import br.com.tr.personal_finance_api.interfaces.dto.LoginRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
@@ -38,7 +37,7 @@ class NoteControllerIntegrationTest extends BaseIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     private String jwt;
 

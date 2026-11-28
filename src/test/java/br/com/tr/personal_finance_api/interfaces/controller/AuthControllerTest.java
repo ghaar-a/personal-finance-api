@@ -1,4 +1,3 @@
-
 package br.com.tr.personal_finance_api.interfaces.controller;
 
 import br.com.tr.personal_finance_api.application.service.AuthService;
@@ -69,7 +68,7 @@ class AuthControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(authResponse, response.getBody());
-        assertFalse(response.getHeaders().containsKey(HttpHeaders.SET_COOKIE));
+        assertFalse(response.getHeaders().containsHeader(HttpHeaders.SET_COOKIE));
 
         verify(authService).register(request);
     }
@@ -130,7 +129,7 @@ class AuthControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(authResponse, response.getBody());
-        assertFalse(response.getHeaders().containsKey(HttpHeaders.SET_COOKIE));
+        assertFalse(response.getHeaders().containsHeader(HttpHeaders.SET_COOKIE));
 
         verify(authService).login(request, httpRequest);
     }

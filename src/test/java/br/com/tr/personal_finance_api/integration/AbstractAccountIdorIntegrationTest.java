@@ -1,4 +1,3 @@
-
 package br.com.tr.personal_finance_api.integration;
 
 import br.com.tr.personal_finance_api.domain.entity.Account;
@@ -9,13 +8,13 @@ import br.com.tr.personal_finance_api.domain.repository.AccountRepository;
 import br.com.tr.personal_finance_api.domain.repository.UserRepository;
 import br.com.tr.personal_finance_api.interfaces.dto.AuthResponse;
 import br.com.tr.personal_finance_api.interfaces.dto.LoginRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -39,7 +38,7 @@ abstract class AbstractAccountIdorIntegrationTest extends BaseIntegrationTest {
     protected PasswordEncoder passwordEncoder;
 
     @Autowired
-    protected ObjectMapper objectMapper;
+    protected JsonMapper objectMapper;
 
     protected UUID accountId;
     protected String jwt;

@@ -1,14 +1,14 @@
 package br.com.tr.personal_finance_api.security;
 
 import br.com.tr.personal_finance_api.interfaces.exception.ErrorCode;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 
@@ -17,11 +17,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class CustomAuthenticationEntryPointTest {
 
     private CustomAuthenticationEntryPoint entryPoint;
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().build();
         entryPoint = new CustomAuthenticationEntryPoint(objectMapper);
     }
 
@@ -57,10 +57,10 @@ class CustomAuthenticationEntryPointTest {
 
         JsonNode json = objectMapper.readTree(response.getContentAsString());
 
-        assertEquals(ErrorCode.UNAUTHORIZED.name(), json.get("code").asText());
-        assertEquals("Invalid credentials", json.get("message").asText());
+        assertEquals(ErrorCode.UNAUTHORIZED.name(), json.get("code").asString());
+        assertEquals("Invalid credentials", json.get("message").asString());
         assertEquals(401, json.get("status").asInt());
-        assertEquals("/api/accounts/secure/123", json.get("path").asText());
+        assertEquals("/api/accounts/secure/123", json.get("path").asString());
         assertTrue(json.get("correlationId").isNull());
         assertTrue(json.hasNonNull("timestamp"));
     }
@@ -80,6 +80,6 @@ class CustomAuthenticationEntryPointTest {
 
         JsonNode json = objectMapper.readTree(response.getContentAsString());
 
-        assertEquals("/api/transfers", json.get("path").asText());
+        assertEquals("/api/transfers", json.get("path").asString());
     }
 }

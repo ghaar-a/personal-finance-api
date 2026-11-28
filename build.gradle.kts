@@ -1,8 +1,7 @@
-
 plugins {
 	java
 	jacoco
-	id("org.springframework.boot") version "3.3.5"
+	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -33,13 +32,16 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
 	// ===== FLYWAY =====
-	implementation("org.flywaydb:flyway-core")
+	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	implementation("org.flywaydb:flyway-database-postgresql")
 
 	// ===== WEB + SECURITY =====
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
-	implementation("org.springframework.boot:spring-boot-starter-web")
+	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+
+	// ===== JSON (Jackson 3) =====
+	implementation("org.springframework.boot:spring-boot-starter-jackson")
 
 	// ===== MAPPING =====
 	implementation("org.mapstruct:mapstruct:1.6.3")
@@ -67,10 +69,9 @@ dependencies {
 	implementation("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20240325.1")
 
 	// ===== TESTES =====
-	testImplementation("org.springframework.boot:spring-boot-starter-test")
-	testImplementation("org.springframework.security:spring-security-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 	testImplementation("org.testcontainers:testcontainers-postgresql:2.0.5")
-	testImplementation("org.junit.jupiter:junit-jupiter:5.8.1")
 	testImplementation("org.testcontainers:testcontainers:2.0.5")
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter:2.0.5")
 
