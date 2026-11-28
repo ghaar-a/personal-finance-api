@@ -21,7 +21,7 @@ repositories {
 // OBRIGATÓRIO PARA DOCKER v29: Força o motor a falar API moderna
 configurations.all {
 	resolutionStrategy {
-		force("com.github.docker-java:docker-java-core:3.4.0")
+		force("com.github.docker-java:docker-java-core:3.7.1")
 		force("com.github.docker-java:docker-java-transport-httpclient5:3.4.0")
 	}
 }
