@@ -106,3 +106,27 @@ tasks.named<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
 		csv.required.set(false)
 	}
 }
+
+// Coverage gate: the build fails if coverage drops below these floors.
+// Current coverage is ~99.8% instructions / ~97.9% branches; the floors leave
+// headroom (e.g. for the untested main() method) while still catching regressions.
+tasks.named<org.gradle.testing.jacoco.tasks.JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+	violationRules {
+		rule {
+			limit {
+				counter = "INSTRUCTION"
+				value = "COVEREDRATIO"
+				minimum = "0.95".toBigDecimal()
+			}
+			limit {
+				counter = "BRANCH"
+				value = "COVEREDRATIO"
+				minimum = "0.90".toBigDecimal()
+			}
+		}
+	}
+}
+
+tasks.named("check") {
+	dependsOn(tasks.named("jacocoTestCoverageVerification"))
+}

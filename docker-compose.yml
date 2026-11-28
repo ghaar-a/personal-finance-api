@@ -1,19 +1,18 @@
-
 services:
   db:
     image: postgres:15-alpine
     container_name: finance_db
     restart: always
     environment:
-      POSTGRES_DB: finances_db
-      POSTGRES_USER: dev_user
-      POSTGRES_PASSWORD: dev_password
+      POSTGRES_DB: ${DB_NAME:-finances_db}
+      POSTGRES_USER: ${DB_USERNAME:-dev_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set (see .env.example)}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dev_user -d finances_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -23,25 +22,27 @@ services:
     container_name: finance_api
     restart: "no"
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/finances_db
-      SPRING_DATASOURCE_USERNAME: dev_user
-      SPRING_DATASOURCE_PASSWORD: dev_password
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-finances_db}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-dev_user}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set (see .env.example)}
       SPRING_FLYWAY_ENABLED: "true"
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (see .env.example)}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
       APP_SECURITY_MODE: ${APP_SECURITY_MODE:-SECURE}
     depends_on:
       db:
         condition: service_healthy
 
+  # Optional database UI. Start it with: docker compose --profile tools up
   adminer:
     image: adminer
     container_name: finance_adminer
-    restart: always
+    profiles: ["tools"]
+    restart: unless-stopped
     ports:
-      - "8082:8080"
+      - "127.0.0.1:8082:8080"
     depends_on:
       - db
 

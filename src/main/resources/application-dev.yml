@@ -1,0 +1,13 @@
+# Local development profile. Activate with SPRING_PROFILES_ACTIVE=dev.
+# Requires DB_PASSWORD and JWT_SECRET in the environment (see .env.example).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${DB_NAME:finances_db}
+    username: ${DB_USERNAME:dev_user}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true

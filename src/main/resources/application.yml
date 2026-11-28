@@ -1,25 +1,18 @@
-app:
-  security-mode: ${APP_SECURITY_MODE:SECURE}
-
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/finances_db
-    username: dev_user
-    password: dev_password
-    driver-class-name: org.postgresql.Driver
+  application:
+    name: personal-finance-api
+
+  # Datasource credentials are NOT defined here. They come from the environment
+  # (SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, as set by docker-compose)
+  # or from the "dev" profile for local runs.
 
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
 
   flyway:
     enabled: true
-    baseline-on-migrate: true
     locations: classpath:db/migration
     validate-on-migrate: true
 
@@ -27,6 +20,15 @@ spring:
     jwt:
       secret: ${JWT_SECRET}
       expiration: ${JWT_EXPIRATION:3600000}
+
+app:
+  security-mode: ${APP_SECURITY_MODE:SECURE}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
 
 logging:
   pattern:

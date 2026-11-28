@@ -45,7 +45,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth
                             .requestMatchers("/api/auth/**").permitAll()
-                            .requestMatchers("/actuator/**").permitAll();
+                            // Only the health endpoints are public. Any other Actuator
+                            // endpoint falls through to anyRequest().authenticated().
+                            .requestMatchers(
+                                    "/actuator/health",
+                                    "/actuator/health/**"
+                            ).permitAll();
 
                     if ("SECURE".equalsIgnoreCase(securityMode)) {
                         auth
