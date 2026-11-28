@@ -66,7 +66,7 @@ dependencies {
 	annotationProcessor("org.projectlombok:lombok")
 
 	// ===== SECURITY (XSS Sanitizer) =====
-	implementation("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20240325.1")
+	implementation("com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20261110.1")
 
 	// ===== TESTES =====
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
