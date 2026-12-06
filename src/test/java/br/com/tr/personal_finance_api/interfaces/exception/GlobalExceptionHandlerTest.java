@@ -1,7 +1,5 @@
-
 package br.com.tr.personal_finance_api.interfaces.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,6 +103,23 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldHandleConflictException() {
+        ResponseEntity<ApiError> response = handler.handleConflict(
+                new ConflictException("Email already registered"),
+                request
+        );
+
+        assertErrorResponse(
+                response,
+                HttpStatus.CONFLICT,
+                ErrorCode.CONFLICT,
+                "Email already registered",
+                "/api/test",
+                "no-id"
+        );
+    }
+
+    @Test
     void shouldHandleIllegalArgumentException() {
         ResponseEntity<ApiError> response = handler.handleBadRequest(
                 new IllegalArgumentException("Invalid argument"),
@@ -139,28 +154,11 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void shouldHandleGenericExceptionWithMessage() {
+    void shouldNotExposeInternalMessageOfUnexpectedException() {
         MDC.put("correlationId", "generic-error-correlation");
 
         ResponseEntity<ApiError> response = handler.handleGenericException(
-                new Exception("Unexpected failure"),
-                request
-        );
-
-        assertErrorResponse(
-                response,
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                ErrorCode.INTERNAL_ERROR,
-                "Unexpected failure",
-                "/api/test",
-                "generic-error-correlation"
-        );
-    }
-
-    @Test
-    void shouldUseFallbackMessageWhenGenericExceptionMessageIsNull() {
-        ResponseEntity<ApiError> response = handler.handleGenericException(
-                new Exception((String) null),
+                new IllegalStateException("could not execute statement [insert into users]"),
                 request
         );
 
@@ -170,7 +168,7 @@ class GlobalExceptionHandlerTest {
                 ErrorCode.INTERNAL_ERROR,
                 "Unexpected error occurred",
                 "/api/test",
-                "no-id"
+                "generic-error-correlation"
         );
     }
 

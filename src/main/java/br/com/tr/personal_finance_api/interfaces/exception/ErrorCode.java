@@ -9,5 +9,8 @@ public enum ErrorCode {
     FORBIDDEN,
     TOO_MANY_REQUESTS,
     BAD_REQUEST,
-    NOT_FOUND
+    NOT_FOUND,
+    CONFLICT,
+    METHOD_NOT_ALLOWED,
+    UNSUPPORTED_MEDIA_TYPE
 }
