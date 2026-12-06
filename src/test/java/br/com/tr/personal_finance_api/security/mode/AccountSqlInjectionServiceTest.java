@@ -1,13 +1,18 @@
-
 package br.com.tr.personal_finance_api.security.mode;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -20,15 +25,24 @@ class AccountSqlInjectionServiceTest {
     private SecureAccountService secureAccountService;
 
     @Test
-    void secureServiceShouldUseParameterizedQuery() {
+    void secureServiceShouldUseParameterizedQueryScopedToOwner() {
         String accountNumber = "ACC-001";
+        UUID userId = UUID.randomUUID();
 
-        secureAccountService.findAccountByNumber(accountNumber);
+        secureAccountService.findAccountByNumber(accountNumber, userId);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
 
         verify(jdbcTemplate).queryForList(
-                "SELECT * FROM accounts WHERE account_number = ?",
-                accountNumber
+                sql.capture(),
+                eq(accountNumber),
+                eq(userId)
         );
+
+        assertTrue(sql.getValue().contains("account_number = ?"));
+        assertTrue(sql.getValue().contains("user_id = ?"));
+        assertFalse(sql.getValue().contains("*"));
+        assertFalse(sql.getValue().contains(accountNumber));
     }
 
     @Test

@@ -52,10 +52,13 @@ public class SecurityConfig {
                                     "/actuator/health/**"
                             ).permitAll();
 
+                    // Intentionally vulnerable demo endpoints must never be reachable
+                    // in SECURE mode.
                     if ("SECURE".equalsIgnoreCase(securityMode)) {
                         auth
                                 .requestMatchers(
                                         "/api/accounts/vulnerable/**",
+                                        "/api/xss/*/vulnerable",
                                         "/api/csrf/**"
                                 ).denyAll();
                     }

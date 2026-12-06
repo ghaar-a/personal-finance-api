@@ -1,10 +1,10 @@
-
 package br.com.tr.personal_finance_api.integration;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @ActiveProfiles("test")
@@ -38,5 +38,18 @@ public abstract class BaseIntegrationTest {
                 "spring.security.jwt.secret",
                 () -> "12345678901234567890123456789012"
         );
+    }
+
+    /**
+     * Gives a MockMvc request its own client address. The rate limiter is
+     * in-memory, keyed by IP, and shared by every test that uses the same
+     * Spring context, so tests that need predictable limits should not all
+     * use the default address.
+     */
+    protected static RequestPostProcessor fromClientIp(String ipAddress) {
+        return request -> {
+            request.setRemoteAddr(ipAddress);
+            return request;
+        };
     }
 }

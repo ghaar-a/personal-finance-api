@@ -1,6 +1,8 @@
-
 package br.com.tr.personal_finance_api.interfaces.controller;
 
+import br.com.tr.personal_finance_api.domain.entity.Role;
+import br.com.tr.personal_finance_api.domain.entity.User;
+import br.com.tr.personal_finance_api.security.CustomUserDetails;
 import br.com.tr.personal_finance_api.security.mode.SecureAccountService;
 import br.com.tr.personal_finance_api.security.mode.SecurityMode;
 import br.com.tr.personal_finance_api.security.mode.VulnerableAccountService;
@@ -14,6 +16,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
@@ -30,8 +33,24 @@ class SecurityTestControllerTest {
     @InjectMocks
     private SecurityTestController controller;
 
+    private UUID userId;
+    private CustomUserDetails user;
+
     @BeforeEach
     void setUp() {
+        userId = UUID.randomUUID();
+
+        user = new CustomUserDetails(
+                User.builder()
+                        .id(userId)
+                        .fullName("Test User")
+                        .email("user@example.com")
+                        .passwordHash("unused-password-hash")
+                        .role(Role.ROLE_USER)
+                        .enabled(true)
+                        .build()
+        );
+
         ReflectionTestUtils.setField(
                 controller,
                 "mode",
@@ -60,7 +79,7 @@ class SecurityTestControllerTest {
                 .thenReturn(expectedResult);
 
         List<Map<String, Object>> result =
-                controller.test(accountNumber);
+                controller.test(accountNumber, user);
 
         assertSame(expectedResult, result);
 
@@ -69,7 +88,7 @@ class SecurityTestControllerTest {
     }
 
     @Test
-    void shouldUseSecureServiceWhenSecurityModeIsSecure() {
+    void shouldUseSecureServiceScopedToAuthenticatedUserWhenSecurityModeIsSecure() {
         String accountNumber = "ACC-002";
 
         List<Map<String, Object>> expectedResult = List.of(
@@ -79,15 +98,15 @@ class SecurityTestControllerTest {
                 )
         );
 
-        when(secureService.findAccountByNumber(accountNumber))
+        when(secureService.findAccountByNumber(accountNumber, userId))
                 .thenReturn(expectedResult);
 
         List<Map<String, Object>> result =
-                controller.test(accountNumber);
+                controller.test(accountNumber, user);
 
         assertSame(expectedResult, result);
 
-        verify(secureService).findAccountByNumber(accountNumber);
+        verify(secureService).findAccountByNumber(accountNumber, userId);
         verifyNoInteractions(vulnerableService);
     }
 }
