@@ -4,11 +4,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.ErrorResponseException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -86,6 +88,25 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldHandleServiceUnavailableWithRetryAfter() {
+        ResponseEntity<ApiError> response = handler.handleServiceUnavailable(
+                new ServiceUnavailableException("Service temporarily unavailable. Try again later."),
+                request
+        );
+
+        assertErrorResponse(
+                response,
+                HttpStatus.SERVICE_UNAVAILABLE,
+                ErrorCode.SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable. Try again later.",
+                "/api/test",
+                "no-id"
+        );
+
+        assertEquals("5", response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
+    }
+
+    @Test
     void shouldHandleResourceNotFoundException() {
         ResponseEntity<ApiError> response = handler.handleResourceNotFound(
                 new ResourceNotFoundException("Resource not found"),
@@ -148,6 +169,40 @@ class GlobalExceptionHandlerTest {
                 HttpStatus.FORBIDDEN,
                 ErrorCode.FORBIDDEN,
                 "Access denied",
+                "/api/test",
+                "no-id"
+        );
+    }
+
+    @Test
+    void shouldKeepTheStatusOfFrameworkClientErrors() {
+        ResponseEntity<ApiError> response = handler.handleGenericException(
+                new ErrorResponseException(HttpStatus.NOT_ACCEPTABLE),
+                request
+        );
+
+        assertErrorResponse(
+                response,
+                HttpStatus.NOT_ACCEPTABLE,
+                ErrorCode.NOT_ACCEPTABLE,
+                "Not Acceptable",
+                "/api/test",
+                "no-id"
+        );
+    }
+
+    @Test
+    void shouldHideDetailsOfFrameworkServerErrors() {
+        ResponseEntity<ApiError> response = handler.handleGenericException(
+                new ErrorResponseException(HttpStatus.SERVICE_UNAVAILABLE),
+                request
+        );
+
+        assertErrorResponse(
+                response,
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                ErrorCode.INTERNAL_ERROR,
+                "Unexpected error occurred",
                 "/api/test",
                 "no-id"
         );

@@ -13,6 +13,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -41,6 +42,16 @@ public class GlobalExceptionHandler {
             String message,
             HttpServletRequest request
     ) {
+        return build(status, code, message, request, new HttpHeaders());
+    }
+
+    private ResponseEntity<ApiError> build(
+            HttpStatus status,
+            ErrorCode code,
+            String message,
+            HttpServletRequest request,
+            HttpHeaders headers
+    ) {
         ApiError error = new ApiError(
                 code.name(),
                 message,
@@ -49,7 +60,7 @@ public class GlobalExceptionHandler {
                 getCorrelationId()
         );
 
-        return ResponseEntity.status(status).body(error);
+        return ResponseEntity.status(status).headers(headers).body(error);
     }
 
     // ===== Authentication / authorization =====
@@ -103,6 +114,23 @@ public class GlobalExceptionHandler {
                 ErrorCode.TOO_MANY_REQUESTS,
                 ex.getMessage(),
                 request
+        );
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiError> handleServiceUnavailable(
+            ServiceUnavailableException ex,
+            HttpServletRequest request
+    ) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, "5");
+
+        return build(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                ErrorCode.SERVICE_UNAVAILABLE,
+                ex.getMessage(),
+                request,
+                headers
         );
     }
 
@@ -211,26 +239,20 @@ public class GlobalExceptionHandler {
             HttpRequestMethodNotSupportedException ex,
             HttpServletRequest request
     ) {
-        ResponseEntity<ApiError> response = build(
+        HttpHeaders headers = new HttpHeaders();
+        Set<HttpMethod> supportedMethods = ex.getSupportedHttpMethods();
+
+        if (supportedMethods != null && !supportedMethods.isEmpty()) {
+            headers.setAllow(supportedMethods);
+        }
+
+        return build(
                 HttpStatus.METHOD_NOT_ALLOWED,
                 ErrorCode.METHOD_NOT_ALLOWED,
                 "Method not allowed",
-                request
+                request,
+                headers
         );
-
-        Set<HttpMethod> supportedMethods = ex.getSupportedHttpMethods();
-
-        if (supportedMethods == null || supportedMethods.isEmpty()) {
-            return response;
-        }
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAllow(supportedMethods);
-
-        return ResponseEntity
-                .status(HttpStatus.METHOD_NOT_ALLOWED)
-                .headers(headers)
-                .body(response.getBody());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -266,6 +288,12 @@ public class GlobalExceptionHandler {
             Exception ex,
             HttpServletRequest request
     ) {
+        // Spring MVC exceptions that carry their own status (406, missing path
+        // variable, ...) keep it instead of turning into a 500.
+        if (ex instanceof ErrorResponse errorResponse) {
+            return handleFrameworkError(errorResponse, ex, request);
+        }
+
         // Details stay in the server log, correlated by the correlation ID in the
         // log pattern. The client only receives a generic message.
         log.error(
@@ -281,6 +309,53 @@ public class GlobalExceptionHandler {
                 "Unexpected error occurred",
                 request
         );
+    }
+
+    private ResponseEntity<ApiError> handleFrameworkError(
+            ErrorResponse errorResponse,
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = HttpStatus.resolve(errorResponse.getStatusCode().value());
+
+        if (status == null || status.is5xxServerError()) {
+            log.error(
+                    "Framework error for {} {}",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    ex
+            );
+
+            return build(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    ErrorCode.INTERNAL_ERROR,
+                    "Unexpected error occurred",
+                    request
+            );
+        }
+
+        // The framework's own detail text is not exposed: the reason phrase is enough.
+        return build(
+                status,
+                errorCodeFor(status),
+                status.getReasonPhrase(),
+                request,
+                errorResponse.getHeaders()
+        );
+    }
+
+    private ErrorCode errorCodeFor(HttpStatus status) {
+        return switch (status) {
+            case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
+            case FORBIDDEN -> ErrorCode.FORBIDDEN;
+            case NOT_FOUND -> ErrorCode.NOT_FOUND;
+            case METHOD_NOT_ALLOWED -> ErrorCode.METHOD_NOT_ALLOWED;
+            case NOT_ACCEPTABLE -> ErrorCode.NOT_ACCEPTABLE;
+            case CONFLICT -> ErrorCode.CONFLICT;
+            case UNSUPPORTED_MEDIA_TYPE -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+            case TOO_MANY_REQUESTS -> ErrorCode.TOO_MANY_REQUESTS;
+            default -> ErrorCode.BAD_REQUEST;
+        };
     }
 
     private ResponseEntity<ApiError> validationError(
