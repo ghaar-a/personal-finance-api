@@ -15,9 +15,10 @@ public record RegisterRequest(
         @Size(max = 150, message = "Email must have at most 150 characters")
         String email,
 
-        // 72 is the BCrypt limit: characters beyond it are ignored by the algorithm.
+        // Argon2id has no input length limit; the maximum only bounds the cost of a
+        // single request.
         @NotBlank(message = "Password is required")
-        @Size(min = 8, max = 72, message = "Password must have between 8 and 72 characters")
+        @Size(min = 8, max = 128, message = "Password must have between 8 and 128 characters")
         String password
 
 ) {}

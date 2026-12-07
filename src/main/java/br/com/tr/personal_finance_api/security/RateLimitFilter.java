@@ -20,6 +20,8 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class RateLimitFilter extends OncePerRequestFilter {
 
+    private static final String AUTH_PATH_PREFIX = "/api/auth/";
+
     private final RateLimitService rateLimitService;
     private final JsonMapper objectMapper;
 
@@ -33,9 +35,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String clientIp = request.getRemoteAddr();
         String path = request.getRequestURI();
 
-        boolean isLoginEndpoint = path.contains("/auth/login");
+        // The strict limit covers every authentication endpoint (login and
+        // registration), since both can be abused to guess or enumerate accounts.
+        boolean isAuthEndpoint = path.startsWith(AUTH_PATH_PREFIX);
 
-        Bucket bucket = rateLimitService.resolveBucket(clientIp, isLoginEndpoint);
+        Bucket bucket = rateLimitService.resolveBucket(clientIp, isAuthEndpoint);
 
         if (bucket.tryConsume(1)) {
             filterChain.doFilter(request, response);

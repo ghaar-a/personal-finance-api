@@ -40,6 +40,10 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 
+	// ===== PASSWORD HASHING (Argon2id) =====
+	// Required by Spring Security's Argon2PasswordEncoder.
+	implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+
 	// ===== JSON (Jackson 3) =====
 	implementation("org.springframework.boot:spring-boot-starter-jackson")
 
