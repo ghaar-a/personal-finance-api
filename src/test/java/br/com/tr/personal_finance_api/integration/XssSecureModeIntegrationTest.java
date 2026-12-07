@@ -9,6 +9,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -42,6 +44,35 @@ class XssSecureModeIntegrationTest extends AbstractXssIntegrationTest {
                 .andReturn();
 
         assertSanitized(result.getResponse().getContentAsString());
+    }
+
+    @Test
+    @DisplayName("Endpoint seguro deve servir HTML em UTF-8 protegido por CSP")
+    void secureEndpointShouldServeHtmlProtectedByCsp() throws Exception {
+        mockMvc.perform(
+                        get("/api/xss/reflect/secure")
+                                .with(testClient())
+                                .header("Authorization", "Bearer " + jwt)
+                                .param("input", XSS_PAYLOAD))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/html;charset=UTF-8"))
+                .andExpect(header().string(
+                        "Content-Security-Policy",
+                        "default-src 'none'; frame-ancestors 'none'"
+                ));
+    }
+
+    @Test
+    @DisplayName("Cliente que aceita só JSON deve receber 406 e não 500")
+    void shouldReturnNotAcceptableWhenClientAcceptsOnlyJson() throws Exception {
+        mockMvc.perform(
+                        get("/api/xss/reflect/secure")
+                                .with(testClient())
+                                .header("Authorization", "Bearer " + jwt)
+                                .header("Accept", "application/json")
+                                .param("input", "hello"))
+                .andExpect(status().isNotAcceptable())
+                .andExpect(jsonPath("$.code").value("NOT_ACCEPTABLE"));
     }
 
     @Test

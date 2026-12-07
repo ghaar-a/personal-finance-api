@@ -1,4 +1,3 @@
-
 package br.com.tr.personal_finance_api.integration;
 
 import org.junit.jupiter.api.DisplayName;
@@ -17,28 +16,22 @@ class SecurityHeadersIntegrationTest extends BaseIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("Resposta HTTP deve conter Content-Security-Policy")
+    @DisplayName("Resposta HTTP deve conter Content-Security-Policy restritiva para API")
     void shouldReturnContentSecurityPolicy() throws Exception {
         mockMvc.perform(get("/api/auth/unknown"))
                 .andExpect(header().string(
                         "Content-Security-Policy",
-                        "default-src 'self'; "
-                                + "script-src 'self'; "
-                                + "style-src 'self' 'unsafe-inline'; "
-                                + "img-src 'self' data:; "
-                                + "font-src 'self'; "
-                                + "connect-src 'self'; "
-                                + "frame-ancestors 'none';"
+                        "default-src 'none'; frame-ancestors 'none'"
                 ));
     }
 
     @Test
-    @DisplayName("Resposta HTTP deve conter Strict-Transport-Security")
+    @DisplayName("Resposta HTTP deve conter Strict-Transport-Security sem preload")
     void shouldReturnStrictTransportSecurity() throws Exception {
         mockMvc.perform(get("/api/auth/unknown"))
                 .andExpect(header().string(
                         "Strict-Transport-Security",
-                        "max-age=31536000; includeSubDomains; preload"
+                        "max-age=31536000; includeSubDomains"
                 ));
     }
 
@@ -73,12 +66,12 @@ class SecurityHeadersIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("Resposta HTTP deve conter X-XSS-Protection")
-    void shouldReturnXXssProtection() throws Exception {
+    @DisplayName("Resposta HTTP deve desligar o filtro XSS legado dos navegadores")
+    void shouldDisableLegacyXssFilter() throws Exception {
         mockMvc.perform(get("/api/auth/unknown"))
                 .andExpect(header().string(
                         "X-XSS-Protection",
-                        "1; mode=block"
+                        "0"
                 ));
     }
 }

@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -38,5 +39,17 @@ class XssVulnerableModeIntegrationTest extends AbstractXssIntegrationTest {
                         .content(XSS_PAYLOAD))
                 .andExpect(status().isOk())
                 .andExpect(content().string(XSS_PAYLOAD));
+    }
+
+    @Test
+    @DisplayName("Modo vulnerável deve servir o HTML refletido sem CSP, permitindo a execução do script")
+    void vulnerableModeShouldServeHtmlWithoutContentSecurityPolicy() throws Exception {
+        mockMvc.perform(get("/api/xss/reflect/vulnerable")
+                        .with(testClient())
+                        .header("Authorization", "Bearer " + jwt)
+                        .param("input", XSS_PAYLOAD))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/html;charset=UTF-8"))
+                .andExpect(header().doesNotExist("Content-Security-Policy"));
     }
 }
