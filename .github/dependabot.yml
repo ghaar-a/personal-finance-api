@@ -5,6 +5,15 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    # Modules of the same library must move together: updating only one of them
+    # (as happened with jjwt-api) leaves the classpath inconsistent and breaks the build.
+    groups:
+      jjwt:
+        patterns:
+          - "io.jsonwebtoken:*"
+      testcontainers:
+        patterns:
+          - "org.testcontainers:*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
