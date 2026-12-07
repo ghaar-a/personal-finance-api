@@ -1,5 +1,6 @@
 package br.com.tr.personal_finance_api.integration;
 
+import br.com.tr.personal_finance_api.application.service.NoteService;
 import br.com.tr.personal_finance_api.domain.entity.Role;
 import br.com.tr.personal_finance_api.domain.entity.User;
 import br.com.tr.personal_finance_api.domain.repository.UserRepository;
@@ -19,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,6 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @AutoConfigureMockMvc
 class NoteControllerIntegrationTest extends BaseIntegrationTest {
+
+    private static final String CLIENT_IP = "203.0.113.102";
 
     @Autowired
     private MockMvc mockMvc;
@@ -58,6 +63,7 @@ class NoteControllerIntegrationTest extends BaseIntegrationTest {
 
         MvcResult loginResult = mockMvc.perform(
                         post("/api/auth/login")
+                                .with(fromClientIp(CLIENT_IP))
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(
@@ -92,6 +98,29 @@ class NoteControllerIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].content").value("Minha primeira nota"))
                 .andExpect(jsonPath("$[0].userId").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Modo seguro deve sanitizar o conteúdo da nota")
+    void shouldSanitizeNoteContentInSecureMode() throws Exception {
+        mockMvc.perform(post("/api/notes")
+                        .header("Authorization", "Bearer " + jwt)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("<script>alert(1)</script><b>ok</b>"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", not(containsString("<script"))))
+                .andExpect(jsonPath("$.content", containsString("<b>ok</b>")));
+    }
+
+    @Test
+    @DisplayName("Deve rejeitar nota acima do limite de tamanho com 400")
+    void shouldRejectOversizedNote() throws Exception {
+        mockMvc.perform(post("/api/notes")
+                        .header("Authorization", "Bearer " + jwt)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("a".repeat(NoteService.MAX_CONTENT_LENGTH + 1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 
     @Test

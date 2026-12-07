@@ -16,27 +16,32 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class NoteService {
 
-    private final NoteRepository noteRepository;
-
-    @Value("${app.security-mode:VULNERABLE}")
-    private String securityMode;
+    public static final int MAX_CONTENT_LENGTH = 10_000;
 
     private static final PolicyFactory POLICY =
             Sanitizers.FORMATTING.and(Sanitizers.LINKS);
 
+    private final NoteRepository noteRepository;
+
+    // Fails closed: content is stored raw only when the mode is explicitly VULNERABLE.
+    @Value("${app.security-mode:SECURE}")
+    private String securityMode;
+
     public Note createNote(UUID userId, String content) {
 
         if (content == null) {
-            throw new RuntimeException("Conteúdo não pode ser nulo");
+            throw new IllegalArgumentException("Conteúdo não pode ser nulo");
         }
 
-        String finalContent;
-
-        if ("SECURE".equalsIgnoreCase(securityMode)) {
-            finalContent = POLICY.sanitize(content);
-        } else {
-            finalContent = content;
+        if (content.length() > MAX_CONTENT_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Conteúdo deve ter no máximo " + MAX_CONTENT_LENGTH + " caracteres"
+            );
         }
+
+        String finalContent = "VULNERABLE".equalsIgnoreCase(securityMode)
+                ? content
+                : POLICY.sanitize(content);
 
         Note note = Note.builder()
                 .userId(userId)
