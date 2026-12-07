@@ -1,20 +1,26 @@
-
 package br.com.tr.personal_finance_api.application.service;
 
 import br.com.tr.personal_finance_api.domain.entity.AuditLog;
 import br.com.tr.personal_finance_api.domain.repository.AuditLogRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuditLogServiceTest {
@@ -22,35 +28,51 @@ class AuditLogServiceTest {
     @Mock
     private AuditLogRepository auditLogRepository;
 
-    @InjectMocks
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+
     private AuditLogService auditLogService;
+
+    @BeforeEach
+    void setUp() {
+        auditLogService = new AuditLogService(auditLogRepository, jsonMapper);
+    }
+
+    // ===== Persisted events =====
 
     @Test
     void shouldPersistFailedLoginEvent() {
-        auditLogService.logFailedLogin("user@example.com", "192.0.2.1");
+        auditLogService.logFailedLogin("user@example.com", "192.0.2.10");
 
-        AuditLog auditLog = captureSavedAuditLog();
+        AuditLog entry = savedEntry();
 
-        assertEquals("AUTH", auditLog.getEntityName());
-        assertNull(auditLog.getEntityId());
-        assertEquals("FAILED_LOGIN", auditLog.getAction());
-        assertEquals("user@example.com", auditLog.getOldValue());
-        assertEquals("192.0.2.1", auditLog.getNewValue());
-        assertNotNull(auditLog.getChangedAt());
+        assertEquals("AUTH", entry.getEntityName());
+        assertEquals("FAILED_LOGIN", entry.getAction());
+        assertNull(entry.getEntityId());
+        assertNull(entry.getChangedBy());
+        assertNull(entry.getOldValue());
+        assertNotNull(entry.getChangedAt());
+
+        JsonNode details = jsonMapper.readTree(entry.getNewValue());
+
+        assertEquals("user@example.com", details.get("email").asString());
+        assertEquals("192.0.2.10", details.get("ip").asString());
     }
 
     @Test
     void shouldPersistBlockedLoginEvent() {
-        auditLogService.logBlockedLogin("user@example.com", "192.0.2.2");
+        auditLogService.logBlockedLogin("user@example.com", "192.0.2.20");
 
-        AuditLog auditLog = captureSavedAuditLog();
+        AuditLog entry = savedEntry();
 
-        assertEquals("AUTH", auditLog.getEntityName());
-        assertNull(auditLog.getEntityId());
-        assertEquals("BLOCKED_LOGIN", auditLog.getAction());
-        assertEquals("user@example.com", auditLog.getOldValue());
-        assertEquals("192.0.2.2", auditLog.getNewValue());
-        assertNotNull(auditLog.getChangedAt());
+        assertEquals("AUTH", entry.getEntityName());
+        assertEquals("BLOCKED_LOGIN", entry.getAction());
+        assertNull(entry.getOldValue());
+        assertNotNull(entry.getChangedAt());
+
+        JsonNode details = jsonMapper.readTree(entry.getNewValue());
+
+        assertEquals("user@example.com", details.get("email").asString());
+        assertEquals("192.0.2.20", details.get("ip").asString());
     }
 
     @Test
@@ -60,97 +82,103 @@ class AuditLogServiceTest {
 
         auditLogService.logUnauthorizedAccess(userId, resourceId);
 
-        AuditLog auditLog = captureSavedAuditLog();
+        AuditLog entry = savedEntry();
 
-        assertEquals("ACCOUNT", auditLog.getEntityName());
-        assertEquals(resourceId, auditLog.getEntityId());
-        assertEquals("UNAUTHORIZED_ACCESS", auditLog.getAction());
-        assertEquals(userId, auditLog.getChangedBy());
-        assertNotNull(auditLog.getChangedAt());
+        assertEquals("ACCOUNT", entry.getEntityName());
+        assertEquals("UNAUTHORIZED_ACCESS", entry.getAction());
+        assertEquals(resourceId, entry.getEntityId());
+        assertEquals(userId, entry.getChangedBy());
+        assertNull(entry.getOldValue());
+        assertNull(entry.getNewValue());
+        assertNotNull(entry.getChangedAt());
     }
 
     @Test
     void shouldPersistCsrfAttemptEvent() {
-        auditLogService.logCsrfAttempt(
-                "192.0.2.3",
-                "/api/csrf/transfer",
-                "POST"
-        );
+        auditLogService.logCsrfAttempt("198.51.100.7", "/api/csrf/transfer", "POST");
 
-        AuditLog auditLog = captureSavedAuditLog();
+        AuditLog entry = savedEntry();
 
-        assertEquals("SECURITY", auditLog.getEntityName());
-        assertNull(auditLog.getEntityId());
-        assertEquals("CSRF_ATTEMPT", auditLog.getAction());
-        assertEquals("192.0.2.3", auditLog.getOldValue());
-        assertEquals(
-                "/api/csrf/transfer | POST",
-                auditLog.getNewValue()
-        );
-        assertNotNull(auditLog.getChangedAt());
+        assertEquals("SECURITY", entry.getEntityName());
+        assertEquals("CSRF_ATTEMPT", entry.getAction());
+        assertNull(entry.getOldValue());
+        assertNotNull(entry.getChangedAt());
+
+        JsonNode details = jsonMapper.readTree(entry.getNewValue());
+
+        assertEquals("198.51.100.7", details.get("ip").asString());
+        assertEquals("/api/csrf/transfer", details.get("path").asString());
+        assertEquals("POST", details.get("method").asString());
+    }
+
+    // ===== JSON details =====
+
+    @Test
+    void shouldEscapeSpecialCharactersInTheJsonDetails() {
+        String hostile = "a\"b\\c\n@example.com";
+
+        auditLogService.logFailedLogin(hostile, "192.0.2.30");
+
+        JsonNode details = jsonMapper.readTree(savedEntry().getNewValue());
+
+        assertEquals(hostile, details.get("email").asString());
     }
 
     @Test
-    void shouldNotPropagateFailedLoginPersistenceException() {
-        simulatePersistenceFailure();
+    void shouldPersistEventWhenIpIsNull() {
+        auditLogService.logFailedLogin("user@example.com", null);
 
-        assertDoesNotThrow(() ->
-                auditLogService.logFailedLogin(
-                        "user@example.com",
-                        "192.0.2.1"
-                )
+        JsonNode details = jsonMapper.readTree(savedEntry().getNewValue());
+
+        assertEquals("user@example.com", details.get("email").asString());
+        assertTrue(details.get("ip").isNull());
+    }
+
+    // ===== Persistence failures never propagate =====
+
+    @Test
+    void shouldNotPropagateFailedLoginPersistenceException() {
+        when(auditLogRepository.save(any(AuditLog.class)))
+                .thenThrow(new RuntimeException("database unavailable"));
+
+        assertDoesNotThrow(
+                () -> auditLogService.logFailedLogin("user@example.com", "192.0.2.10")
         );
     }
 
     @Test
     void shouldNotPropagateBlockedLoginPersistenceException() {
-        simulatePersistenceFailure();
+        when(auditLogRepository.save(any(AuditLog.class)))
+                .thenThrow(new RuntimeException("database unavailable"));
 
-        assertDoesNotThrow(() ->
-                auditLogService.logBlockedLogin(
-                        "user@example.com",
-                        "192.0.2.1"
-                )
+        assertDoesNotThrow(
+                () -> auditLogService.logBlockedLogin("user@example.com", "192.0.2.20")
         );
     }
 
     @Test
     void shouldNotPropagateUnauthorizedAccessPersistenceException() {
-        simulatePersistenceFailure();
+        when(auditLogRepository.save(any(AuditLog.class)))
+                .thenThrow(new RuntimeException("database unavailable"));
 
-        assertDoesNotThrow(() ->
-                auditLogService.logUnauthorizedAccess(
-                        UUID.randomUUID(),
-                        UUID.randomUUID()
-                )
+        assertDoesNotThrow(
+                () -> auditLogService.logUnauthorizedAccess(UUID.randomUUID(), UUID.randomUUID())
         );
     }
 
     @Test
     void shouldNotPropagateCsrfAttemptPersistenceException() {
-        simulatePersistenceFailure();
+        when(auditLogRepository.save(any(AuditLog.class)))
+                .thenThrow(new RuntimeException("database unavailable"));
 
-        assertDoesNotThrow(() ->
-                auditLogService.logCsrfAttempt(
-                        "192.0.2.1",
-                        "/api/csrf/transfer",
-                        "POST"
-                )
+        assertDoesNotThrow(
+                () -> auditLogService.logCsrfAttempt("198.51.100.7", "/api/csrf/transfer", "POST")
         );
     }
 
-    private AuditLog captureSavedAuditLog() {
-        ArgumentCaptor<AuditLog> captor =
-                ArgumentCaptor.forClass(AuditLog.class);
-
+    private AuditLog savedEntry() {
+        ArgumentCaptor<AuditLog> captor = ArgumentCaptor.forClass(AuditLog.class);
         verify(auditLogRepository).save(captor.capture());
-
         return captor.getValue();
-    }
-
-    private void simulatePersistenceFailure() {
-        doThrow(new RuntimeException("Database unavailable"))
-                .when(auditLogRepository)
-                .save(any(AuditLog.class));
     }
 }
