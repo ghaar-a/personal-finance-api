@@ -1,11 +1,15 @@
 package br.com.tr.personal_finance_api.config;
 
+import br.com.tr.personal_finance_api.security.BoundedPasswordEncoder;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,7 +18,14 @@ class SecurityBeansConfigTest {
     private static final String ARGON2ID_PREFIX =
             "{argon2id}$argon2id$v=19$m=19456,t=2,p=1$";
 
-    private final PasswordEncoder encoder = new SecurityBeansConfig().passwordEncoder();
+    private final PasswordEncoder encoder =
+            new SecurityBeansConfig().passwordEncoder(8, Duration.ofSeconds(2));
+
+    @Test
+    @DisplayName("Deve expor o encoder com limite de concorrência de hashing")
+    void shouldExposeTheBoundedEncoder() {
+        assertInstanceOf(BoundedPasswordEncoder.class, encoder);
+    }
 
     @Test
     @DisplayName("Deve gerar hashes Argon2id com os parâmetros mínimos da OWASP")

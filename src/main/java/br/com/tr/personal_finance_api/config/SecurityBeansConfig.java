@@ -1,5 +1,7 @@
 package br.com.tr.personal_finance_api.config;
 
+import br.com.tr.personal_finance_api.security.BoundedPasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -7,6 +9,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -28,8 +31,25 @@ public class SecurityBeansConfig {
     private static final int MEMORY_KIB = 19_456;
     private static final int ITERATIONS = 2;
 
+    /**
+     * @param maxConcurrent how many hashes may be computed at the same time; with the
+     *                      memory cost above, 8 hashes use about 150 MiB of heap
+     * @param maxWait       how long a request waits for a free slot before being
+     *                      rejected with 503
+     */
     @Bean
-    public PasswordEncoder passwordEncoder() {
+    public PasswordEncoder passwordEncoder(
+            @Value("${app.password-hashing.max-concurrent:8}") int maxConcurrent,
+            @Value("${app.password-hashing.max-wait:2s}") Duration maxWait
+    ) {
+        return new BoundedPasswordEncoder(
+                createDelegatingEncoder(),
+                maxConcurrent,
+                maxWait
+        );
+    }
+
+    private PasswordEncoder createDelegatingEncoder() {
         Map<String, PasswordEncoder> encoders = new HashMap<>();
 
         encoders.put(

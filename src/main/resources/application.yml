@@ -24,6 +24,13 @@ spring:
 app:
   security-mode: ${APP_SECURITY_MODE:SECURE}
 
+  # Argon2id needs about 19 MiB per hash, so the number of hashes computed at the
+  # same time is bounded (8 x 19 MiB is roughly 150 MiB). Requests beyond the limit
+  # wait up to max-wait and are then rejected with 503.
+  password-hashing:
+    max-concurrent: ${PASSWORD_HASHING_MAX_CONCURRENT:8}
+    max-wait: ${PASSWORD_HASHING_MAX_WAIT:2s}
+
 management:
   endpoints:
     web:

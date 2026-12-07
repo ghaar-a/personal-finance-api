@@ -21,6 +21,9 @@ services:
     build: .
     container_name: finance_api
     restart: "no"
+    # The JVM sizes its heap from this limit (75%). Password hashing is bounded by
+    # app.password-hashing.max-concurrent so it fits comfortably.
+    mem_limit: 1g
     ports:
       - "127.0.0.1:8081:8080"
     environment:
